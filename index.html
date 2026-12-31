@@ -25,45 +25,34 @@ main{padding:0 14px 90px}.grid{display:grid;grid-template-columns:repeat(auto-fi
 <div id="now">اختر قناة للتشغيل</div>
 <div class="controls" id="cats"></div>
 <div class="controls"><input id="search" type="search" placeholder="ابحث عن قناة…"></div>
-<div id="status">جارٍ تحميل القنوات…</div>
+<div id="status"></div>
 <main><div class="grid" id="grid"></div></main>
 <button class="install" id="install">ثبّت التطبيق على هاتفك</button>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script>
-const PLAYLIST='https://iptv-org.github.io/iptv/regions/mena.m3u';
-const CATS=[
- {id:'all',label:'الكل'},
- {id:'syrian',label:'مسلسلات سورية',kw:['syria','syrian','سوريا','سوري','sham','شام','drama','دراما']},
- {id:'egyptian',label:'مسلسلات مصرية',kw:['egypt','egyptian','مصر','مصري','cbc','dmc','nile','النيل','القاهرة']},
- {id:'arabfilm',label:'أفلام عربية',kw:['film','movie','cinema','أفلام','سينما','روتانا']},
- {id:'foreign',label:'أفلام أجنبية',kw:['movie','film','cinema','action','hollywood','fox','dubai one']},
- {id:'cartoon',label:'كرتون',kw:['cartoon','kids','children','كرتون','أطفال','spacetoon','mbc 3','jeem','baraem','براعم','majid','ماجد']},
- {id:'fav',label:'المفضلة ⭐'}];
-let channels=[],current='all',favs=new Set(JSON.parse(localStorage.getItem('assm-tv-favs')||'[]'));
+const channels=[{"name": "باب الحارة", "en": "Bab Al Hara (1080p)", "cat": "syrian", "url": "https://shd-amg-fast.edgenextcdn.net/tx010/playlist.m3u8"}, {"name": "مرايا", "en": "Maraya (1080p)", "cat": "syrian", "url": "https://shd-amg-fast.edgenextcdn.net/tx008/playlist.m3u8"}, {"name": "السورية", "en": "Al-Souriya TV (1080p)", "cat": "syrian", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-al-souriya-tv/e3150760fa5fd62776225433b8c3d406/index.m3u8"}, {"name": "الثانية السورية", "en": "Althania (1080p)", "cat": "syrian", "url": "https://live.kwikmotion.com/syriatv02live/syriatv02.smil/playlist.m3u8"}, {"name": "برايم سوريا", "en": "Prime (Syria) (1080p)", "cat": "syrian", "url": "https://cdn.bestream.io/prime/prime.m3u8"}, {"name": "MBC مصر دراما", "en": "MBC Masr Drama (1080p)", "cat": "egyptian", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-drama/567b703c19ede6598222de81b0e4508b/index.m3u8"}, {"name": "MBC مصر", "en": "MBC Masr (1080p)", "cat": "egyptian", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr/956eac069c78a35d47245db6cdbb1575/index.m3u8"}, {"name": "MBC مصر 2", "en": "MBC Masr 2 (1080p)", "cat": "egyptian", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-2/754931856515075b0aabf0e583495c68/index.m3u8"}, {"name": "MBC1 مصر", "en": "MBC 1 Egypt (1080p)", "cat": "egyptian", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8"}, {"name": "MBC دراما", "en": "MBC Drama (United Arab Emirates) (1080p)", "cat": "egyptian", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8"}, {"name": "دراما يومية", "en": "Daily Drama Channel", "cat": "egyptian", "url": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/daily_drama/live.livx/playlist.m3u8"}, {"name": "زي ألوان", "en": "Zee Alwan (1080p)", "cat": "egyptian", "url": "https://amg01117-amg01117c8-amgplt0643.playout.now3.amagi.tv/ts-eu-w1-n2/playlist/amg01117-amg01117c8-amgplt0643/playlist.m3u8"}, {"name": "أفلام", "en": "Aflam (1080p)", "cat": "arabfilm", "url": "https://shd-amg-fast.edgenextcdn.net/tx001/playlist.m3u8"}, {"name": "روتانا سينما", "en": "Rotana Cinema KSA (540p)", "cat": "arabfilm", "url": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_cinema/live.livx/playlist.m3u8"}, {"name": "غراند سينما", "en": "Grand Cinema", "cat": "arabfilm", "url": "https://gcinemahls.wns.live/hls/stream.m3u8"}, {"name": "أفلام دراما", "en": "FreeTV Movies Drama (1080p)", "cat": "arabfilm", "url": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/free_movies_drama/live.livx/playlist.m3u8"}, {"name": "MBC+ دراما", "en": "MBC+ Drama (1080p)", "cat": "arabfilm", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-plus-drama/e37251ec2aac8f6c98f75cd0fa37cd28/index.m3u8"}, {"name": "روتانا كلاسيك", "en": "Rotana Classic (540p)", "cat": "arabfilm", "url": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_classic/live.livx/playlist.m3u8"}, {"name": "MBC4", "en": "MBC 4 (1080p)", "cat": "foreign", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-4/24f134f1cd63db9346439e96b86ca6ed/index.m3u8"}, {"name": "أفلام أكشن", "en": "FreeTV Movies Action", "cat": "foreign", "url": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/free_movies_action/live.livx/playlist.m3u8"}, {"name": "أكشن", "en": "Movies Action (1080p)", "cat": "foreign", "url": "https://shd-amg-fast.edgenextcdn.net/tx011/playlist.m3u8"}, {"name": "إثارة", "en": "Movies Thriller (1080p)", "cat": "foreign", "url": "https://shd-amg-fast.edgenextcdn.net/tx012/playlist.m3u8"}, {"name": "DUST خيال علمي", "en": "DUST (1080p)", "cat": "foreign", "url": "https://dqi7ayt2o24fn.cloudfront.net/playlist.m3u8"}, {"name": "أفلام كوميديا", "en": "FreeTV Movies Comedy", "cat": "foreign", "url": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/free_movies_comedy/live.livx/playlist.m3u8"}, {"name": "أفلام رعب", "en": "FreeTV Movies Horror (1080p)", "cat": "foreign", "url": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/free_movies_horror/live.livx/playlist.m3u8"}, {"name": "سبيستون عربي", "en": "Spacetoon Arabic (576p)", "cat": "cartoon", "url": "https://live-uae-next.spacetoongo.com/ST_MENA_NEXT/hls/r9p2hjipmw2kl.m3u8"}, {"name": "كوجي", "en": "Koogi TV (1080p)", "cat": "cartoon", "url": "https://5d658d7e9f562.streamlock.net/koogi.tv/koogi.smil/playlist.m3u8"}, {"name": "أطفال ومواهب", "en": "Atfal & Mawaheb TV (1080p)", "cat": "cartoon", "url": "https://5aafcc5de91f1.streamlock.net/atfal1.com/atfal2/playlist.m3u8"}, {"name": "كرتون كرتونز", "en": "Cartoon Cartoons (720p)", "cat": "cartoon", "url": "https://cartooncartoons.thatsoretro.com/hls/stream.m3u8"}, {"name": "سات 7 أطفال", "en": "Sat 7 Kids (1080p)", "cat": "cartoon", "url": "https://svs.itworkscdn.net/sat7kidslive/sat7kids.smil/playlist_dvr.m3u8"}, {"name": "طه", "en": "Taha TV (576p)", "cat": "cartoon", "url": "https://stream.starmenajo.com/hls/app/live/ts:fhd.m3u8"}, {"name": "أوبين وإيبين", "en": "Upin & Ipin Channel (360p)", "cat": "cartoon", "url": "https://ta-sg1.vidinfra.com/ta-sg1/68569c4d-0568-4933-83b2-f3b3bc32fe45/master.m3u8"}, {"name": "A+ أطفال", "en": "A+ Kids", "cat": "cartoon", "url": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/a_plus/live.livx/playlist.m3u8"}, {"name": "دك تي في", "en": "ducktv HD", "cat": "cartoon", "url": "https://dash3.antik.sk/live/duck_tv/index.m3u8"}];
+const CATS=[{id:'all',label:'الكل'},{id:'syrian',label:'مسلسلات سورية'},{id:'egyptian',label:'مسلسلات مصرية'},{id:'arabfilm',label:'أفلام عربية'},{id:'foreign',label:'أفلام أجنبية'},{id:'cartoon',label:'كرتون'},{id:'fav',label:'المفضلة ⭐'}];
+const CATLABEL=Object.fromEntries(CATS.map(c=>[c.id,c.label]));
+let current='all',favs=new Set(JSON.parse(localStorage.getItem('assm-tv-favs')||'[]'));
 const grid=document.getElementById('grid'),statusEl=document.getElementById('status'),now=document.getElementById('now'),video=document.getElementById('video');
-function categorize(name,group){const t=(name+' '+group).toLowerCase();const out=[];for(const c of CATS){if(c.kw&&c.kw.some(k=>t.includes(k)))out.push(c.id)}return out.length?out:['all']}
-function parseM3U(text){const lines=text.split(/\r?\n/),res=[];let meta=null;for(const line of lines){
- if(line.startsWith('#EXTINF')){const name=line.split(',').slice(1).join(',').trim();const g=(line.match(/group-title="([^"]*)"/)||[])[1]||'';meta={name:name||'قناة',group:g,cats:categorize(name,g)}}
- else if(meta&&line.trim()&&!line.startsWith('#')){meta.url=line.trim();res.push(meta);meta=null}}return res}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderCats(){document.getElementById('cats').innerHTML=CATS.map(c=>`<button data-cat="${c.id}" class="${c.id===current?'active':''}">${c.label}</button>`).join('');
  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{current=b.dataset.cat;renderCats();render()})}
 function render(){const q=document.getElementById('search').value.trim().toLowerCase();
- let list=channels.filter(ch=>{const inCat=current==='all'||(current==='fav'?favs.has(ch.url):ch.cats.includes(current));
-  return inCat&&(!q||ch.name.toLowerCase().includes(q)||ch.group.toLowerCase().includes(q))});
- statusEl.textContent=list.length?`عُرضت ${list.length} قناة`:'لا قنوات مطابقة';
- grid.innerHTML=list.slice(0,300).map(ch=>`<div class="card"><b>${escapeHtml(ch.name)}</b><span class="cat">${escapeHtml(ch.group||'')}</span><div class="row"><button data-play="${escapeHtml(ch.url)}" data-name="${escapeHtml(ch.name)}">▶ تشغيل</button><button class="fav" data-fav="${escapeHtml(ch.url)}">${favs.has(ch.url)?'⭐':'☆'}</button></div></div>`).join('');
+ let list=channels.filter(ch=>{const inCat=current==='all'||(current==='fav'?favs.has(ch.url):ch.cat===current);
+  return inCat&&(!q||ch.name.toLowerCase().includes(q)||ch.en.toLowerCase().includes(q))});
+ statusEl.textContent=list.length?`عُرضت ${list.length} قناة مجرّبة`:'لا قنوات مطابقة';
+ grid.innerHTML=list.map(ch=>`<div class="card"><b>${escapeHtml(ch.name)}</b><span class="cat">${CATLABEL[ch.cat]}</span><div class="row"><button data-play="${escapeHtml(ch.url)}" data-name="${escapeHtml(ch.name)}">▶ تشغيل</button><button class="fav" data-fav="${escapeHtml(ch.url)}">${favs.has(ch.url)?'⭐':'☆'}</button></div></div>`).join('');
  grid.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>play(b.dataset.play,b.dataset.name));
  grid.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{const u=b.dataset.fav;favs.has(u)?favs.delete(u):favs.add(u);localStorage.setItem('assm-tv-favs',JSON.stringify([...favs]));render()})}
 let hls=null;
 function play(url,name){now.textContent='جارٍ تشغيل: '+name;if(hls){hls.destroy();hls=null}
- if(video.canPlayType('application/vnd.apple.mpegurl')){video.src=url}
- else if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(video);hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)now.textContent='تعذّر تشغيل هذه القناة، جرّب غيرها'})}
- else{video.src=url}
- video.play().catch(()=>{now.textContent='اضغط زر التشغيل في المشغّل'});window.scrollTo({top:0,behavior:'smooth'})}
-document.getElementById('search').addEventListener('input',render);renderCats();
-fetch(PLAYLIST).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>{channels=parseM3U(t);render()})
- .catch(()=>{statusEl.textContent='تعذّر تحميل قائمة القنوات، تحقق من الإنترنت ثم حدّث الصفحة'});
+ if(window.Hls&&Hls.isSupported()){hls=new Hls({enableWorker:true});hls.loadSource(url);hls.attachMedia(video);
+  hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{now.textContent='اضغط زر التشغيل في المشغّل'}));
+  hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal){if(d.type===Hls.ErrorTypes.NETWORK_ERROR)hls.startLoad();else if(d.type===Hls.ErrorTypes.MEDIA_ERROR)hls.recoverMediaError();else now.textContent='تعذّر تشغيل هذه القناة، جرّب غيرها'}})}
+ else{video.src=url;video.play().catch(()=>{now.textContent='اضغط زر التشغيل في المشغّل'})}
+ window.scrollTo({top:0,behavior:'smooth'})}
+document.getElementById('search').addEventListener('input',render);renderCats();render();
 let deferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;document.getElementById('install').style.display='block'});
 document.getElementById('install').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;document.getElementById('install').style.display='none'}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
