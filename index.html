@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تلفزيون عاصم</title><meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial,sans-serif;background:#0b1020;color:#fff;min-height:100dvh}
+header{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.96);padding:12px 14px;border-bottom:1px solid #26304d}
+h1{margin:0;font-size:22px}.sub{color:#aeb9d4;font-size:13px;margin-top:2px}
+#playerWrap{background:#000;aspect-ratio:16/9;max-height:42dvh;width:100%}video{width:100%;height:100%;display:block}
+#now{padding:8px 14px;color:#ffd166;font-size:14px;min-height:20px}
+.controls{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap}
+button,input{font:inherit;border-radius:12px;border:1px solid #33406a;background:#17203c;color:#fff;padding:10px 12px}
+button.active{background:#0ea5a4;border-color:#0ea5a4;color:#04201f;font-weight:700}input{flex:1;min-width:160px}
+main{padding:0 14px 90px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:#151e38;border:1px solid #26304d;border-radius:16px;padding:12px;min-height:96px;display:flex;flex-direction:column;gap:8px}
+.card b{font-size:15px;line-height:1.4;word-break:break-word}.cat{color:#8ea0c9;font-size:12px}
+.row{display:flex;gap:6px;margin-top:auto}.row button{flex:1;padding:8px}.fav{flex:0 0 44px!important}
+#status{color:#aeb9d4;padding:12px 14px}
+.install{position:fixed;bottom:14px;inset-inline:14px;background:#0ea5a4;color:#04201f;font-weight:800;display:none}
+@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}h1{font-size:20px}}
+</style></head><body>
+<header><h1>📺 تلفزيون عاصم</h1><div class="sub">مسلسلات وأفلام وكرتون — قنوات مجانية قانونية</div></header>
+<div id="playerWrap"><video id="video" controls playsinline></video></div>
+<div id="now">اختر قناة للتشغيل</div>
+<div class="controls" id="cats"></div>
+<div class="controls"><input id="search" type="search" placeholder="ابحث عن قناة…"></div>
+<div id="status">جارٍ تحميل القنوات…</div>
+<main><div class="grid" id="grid"></div></main>
+<button class="install" id="install">ثبّت التطبيق على هاتفك</button>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+const PLAYLIST='https://iptv-org.github.io/iptv/regions/mena.m3u';
+const CATS=[
+ {id:'all',label:'الكل'},
+ {id:'syrian',label:'مسلسلات سورية',kw:['syria','syrian','سوريا','سوري','sham','شام','drama','دراما']},
+ {id:'egyptian',label:'مسلسلات مصرية',kw:['egypt','egyptian','مصر','مصري','cbc','dmc','nile','النيل','القاهرة']},
+ {id:'arabfilm',label:'أفلام عربية',kw:['film','movie','cinema','أفلام','سينما','روتانا']},
+ {id:'foreign',label:'أفلام أجنبية',kw:['movie','film','cinema','action','hollywood','fox','dubai one']},
+ {id:'cartoon',label:'كرتون',kw:['cartoon','kids','children','كرتون','أطفال','spacetoon','mbc 3','jeem','baraem','براعم','majid','ماجد']},
+ {id:'fav',label:'المفضلة ⭐'}];
+let channels=[],current='all',favs=new Set(JSON.parse(localStorage.getItem('assm-tv-favs')||'[]'));
+const grid=document.getElementById('grid'),statusEl=document.getElementById('status'),now=document.getElementById('now'),video=document.getElementById('video');
+function categorize(name,group){const t=(name+' '+group).toLowerCase();const out=[];for(const c of CATS){if(c.kw&&c.kw.some(k=>t.includes(k)))out.push(c.id)}return out.length?out:['all']}
+function parseM3U(text){const lines=text.split(/\r?\n/),res=[];let meta=null;for(const line of lines){
+ if(line.startsWith('#EXTINF')){const name=line.split(',').slice(1).join(',').trim();const g=(line.match(/group-title="([^"]*)"/)||[])[1]||'';meta={name:name||'قناة',group:g,cats:categorize(name,g)}}
+ else if(meta&&line.trim()&&!line.startsWith('#')){meta.url=line.trim();res.push(meta);meta=null}}return res}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderCats(){document.getElementById('cats').innerHTML=CATS.map(c=>`<button data-cat="${c.id}" class="${c.id===current?'active':''}">${c.label}</button>`).join('');
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{current=b.dataset.cat;renderCats();render()})}
+function render(){const q=document.getElementById('search').value.trim().toLowerCase();
+ let list=channels.filter(ch=>{const inCat=current==='all'||(current==='fav'?favs.has(ch.url):ch.cats.includes(current));
+  return inCat&&(!q||ch.name.toLowerCase().includes(q)||ch.group.toLowerCase().includes(q))});
+ statusEl.textContent=list.length?`عُرضت ${list.length} قناة`:'لا قنوات مطابقة';
+ grid.innerHTML=list.slice(0,300).map(ch=>`<div class="card"><b>${escapeHtml(ch.name)}</b><span class="cat">${escapeHtml(ch.group||'')}</span><div class="row"><button data-play="${escapeHtml(ch.url)}" data-name="${escapeHtml(ch.name)}">▶ تشغيل</button><button class="fav" data-fav="${escapeHtml(ch.url)}">${favs.has(ch.url)?'⭐':'☆'}</button></div></div>`).join('');
+ grid.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>play(b.dataset.play,b.dataset.name));
+ grid.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{const u=b.dataset.fav;favs.has(u)?favs.delete(u):favs.add(u);localStorage.setItem('assm-tv-favs',JSON.stringify([...favs]));render()})}
+let hls=null;
+function play(url,name){now.textContent='جارٍ تشغيل: '+name;if(hls){hls.destroy();hls=null}
+ if(video.canPlayType('application/vnd.apple.mpegurl')){video.src=url}
+ else if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(video);hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)now.textContent='تعذّر تشغيل هذه القناة، جرّب غيرها'})}
+ else{video.src=url}
+ video.play().catch(()=>{now.textContent='اضغط زر التشغيل في المشغّل'});window.scrollTo({top:0,behavior:'smooth'})}
+document.getElementById('search').addEventListener('input',render);renderCats();
+fetch(PLAYLIST).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>{channels=parseM3U(t);render()})
+ .catch(()=>{statusEl.textContent='تعذّر تحميل قائمة القنوات، تحقق من الإنترنت ثم حدّث الصفحة'});
+let deferred=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;document.getElementById('install').style.display='block'});
+document.getElementById('install').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;document.getElementById('install').style.display='none'}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
